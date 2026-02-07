@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentine Surprise for Arpit</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #ff9a9e, #fecfef, #ffecd2);
+            color: #333;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .lock-screen {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        }
+        input[type="password"] {
+            padding: 10px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        button {
+            padding: 10px 20px;
+            background: #ff6b9d;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #ff4a7a;
+        }
+        .main {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .boxes {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            padding: 20px;
+            max-width: 400px;
+        }
+        .box {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .box.unlocked {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .box:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255,107,157,0.5);
+        }
+        .box.special {
+            background: linear-gradient(45deg, #ff6b9d, #ffd93d);
+            animation: sparkle 2s infinite;
+        }
+        @keyframes sparkle {
+            0%, 100% { box-shadow: 0 0 10px #ffd93d; }
+            50% { box-shadow: 0 0 20px #ff6b9d; }
+        }
+        .popup {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .popup-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            text-align: center;
+        }
+        .photos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        .photo {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+        .hearts {
+            position: absolute;
+            font-size: 24px;
+            animation: float 3s infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0); }
+        }
+        .admin {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        .admin-day {
+            margin: 20px 0;
+            text-align: center;
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            margin: 10px 0;
+        }
+        .game {
+            margin: 20px 0;
+        }
+        .countdown {
+            font-size: 18px;
+            color: #ff6b9d;
+        }
+    </style>
+</head>
+<body>
+    <div class="lock-screen">
+        <h1>💖 Valentine's Surprise 💖</h1>
+        <p>Enter Password:</p>
+        <input type="password" id="password">
+        <br>
+        <button onclick="unlock()">Unlock</button>
+    </div>
+    <div class="main">
+        <h1>Happy Valentine Week, Arpit! 💕</h1>
+        <div class="boxes">
+            <div class="box" id="day1" onclick="openPopup(1)">Rose Day</div>
+            <div class="box" id="day2" onclick="openPopup(2)">Propose Day</div>
+            <div class="box" id="day3" onclick="openPopup(3)">Chocolate Day</div>
+            <div class="box" id="day4" onclick="openPopup(4)">Teddy Day</div>
+            <div class="box" id="day5" onclick="openPopup(5)">Promise Day</div>
+            <div class="box" id="day6" onclick="openPopup(6)">Hug Day</div>
+            <div class="box" id="day7" onclick="openPopup(7)">Kiss Day</div>
+            <div class="box special" id="day8" onclick="openPopup(8)">Valentine Day</div>
+        </div>
+    </div>
+    <div class="admin">
+        <h1>Admin Panel</h1>
+        <div id="admin-days"></div>
+        <button onclick="saveAdmin()">Save Changes</button>
+        <button onclick="backToMain()">Back to Site</button>
+    </div>
+    <div class="popup" id="popup">
+        <div class="popup-content">
+            <h2 id="popup-title"></h2>
+            <div class="photos" id="popup-photos"></div>
+            <p id="popup-text"></p>
+            <div id="special-content"></div>
+            <button onclick="closePopup()">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const days = [
+            { name: "Rose Day", date: new Date(2024, 1, 7) },
+            { name: "Propose Day", date: new Date(2024, 1, 8) },
+            { name: "Chocolate Day", date: new Date(2024, 1, 9) },
+            { name: "Teddy Day", date: new Date(2024, 1, 10) },
+            { name: "Promise Day", date: new Date(2024, 1, 11) },
+            { name: "Hug Day", date: new Date(2024, 1, 12) },
+            { name: "Kiss Day", date: new Date(2024, 1, 13) },
+            { name: "Valentine Day", date: new Date(2024, 1, 14) }
+        ];
+        let isAdmin = false;
+
+        function unlock() {
+            const pass = document.getElementById('password').value;
+            if (pass === 'arpit') {
+                document.querySelector('.lock-screen').style.display = 'none';
+                document.querySelector('.main').style.display = 'flex';
+                checkUnlocks();
+            } else if (pass === 'pari') {
+                isAdmin = true;
+                document.querySelector('.lock-screen').style.display = 'none';
+                document.querySelector('.admin').style.display = 'flex';
+                loadAdmin();
+            } else {
+                alert('Wrong password!');
+            }
+        }
+
+        function checkUnlocks() {
+            const now = new Date();
+            days.forEach((day, i) => {
+                if (now >= day.date) {
+                    document.getElementById(`day${i+1}`).classList.add('unlocked');
+                }
+            });
+        }
+
+        function openPopup(day) {
+            if (!document.getElementById(`day${day}`).classList.contains('unlocked')) return;
+            document.getElementById('popup-title').textContent = days[day-1].name;
+            document.getElementById('popup-photos').innerHTML = '';
+            const photos = JSON.parse(localStorage.getItem(`day${day}_photos`) || '[]');
+            photos.forEach(src => {
+                const img = document.createElement('img');
+                img.src = src;
+                img.className = 'photo';
+                document.getElementById('popup-photos').appendChild(img);
+            });
+            document.getElementById('popup-text').textContent = localStorage.getItem(`day${day}_text`) || getDefaultText(day);
+            document.getElementById('special-content').innerHTML = day === 8 ? getSpecialContent() : '';
+            document.getElementById('popup').style.display = 'flex';
+        }
+
+        function closePopup() {
+            document.getElementById('popup').style.display = 'none';
+        }
+
+        function getDefaultText(day) {
+            const texts = [
+                "Roses are red, violets are blue, my love for you is true! 🌹",
+                "Will you be my valentine? 💍",
+                "Sweet as chocolate, that's you! 🍫",
+                "Cuddly like a teddy, forever mine! 🧸",
+                "I promise to love you always! 🤝",
+                "Hugs from my heart to yours! 🤗",
+                "A kiss to seal our love! 😘",
+                "Happy Valentine Day! Our 3-year journey started on 1-12-22, and I cherish every moment. 💕"
+            ];
+            return texts[day-1];
+        }
+
+        function getSpecialContent() {
+            return `
+                <div class="hearts">💖💖💖</div>
+                <p>3 years of memories since 1-12-22! Click the hearts for a surprise game!</p>
+                <div class="game">
+                    <button onclick="playGame()">Start Heart Game</button>
+                    <p id="score">Score: 0</p>
+                </div>
+                <div class="countdown" id="countdown"></div>
+                <p id="surprise" style="display:none;">Surprise! You're my forever valentine! 🎉</p>
+            `;
+        }
+
+        function playGame() {
+            let score = 0;
+            const hearts = document.querySelectorAll('.hearts');
+            hearts.forEach(heart => {
+                heart.onclick = () => { score++; document.getElementById('score').textContent = `Score: ${score}`; };
+            });
+            setTimeout(() => {
+                document.getElementById('surprise').style.display = 'block';
+            }, 5000);
+        }
+
+        function updateCountdown() {
+            const now = new Date();
+            const valentine = new Date(2024, 1, 14);
+            const diff = valentine - now;
+            if (diff > 0) {
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                document.getElementById('countdown').textContent = `${days}d ${hours}h to Valentine Day!`;
+            }
+        }
+        setInterval(updateCountdown, 1000);
+
+        function loadAdmin() {
+            const container = document.getElementById('admin-days');
+            container.innerHTML = '';
+            days.forEach((day, i) => {
+                const div = document.createElement('div');
+                div.className = 'admin-day';
+                div.innerHTML = `
+                    <h3>${day.name}</h3>
+                    <textarea id="text${i+1}" placeholder="Edit text">${localStorage.getItem(`day${i+1}_text`) || getDefaultText(i+1)}</textarea>
+                    <input type="file" id="file${i+1}" multiple accept="image/*">
+                    <div id="preview${i+1}"></div>
+                `;
+                const photos = JSON.parse(localStorage.getItem(`day${i+1}_photos`) || '[]');
+                photos.forEach((src, j) => {
+                    const img = document.createElement('img');
+                    img.src = src;
+                    img.className = 'photo';
+                    img.onclick = () => removePhoto(i+1, j);
+                    document.getElementById(`preview${i+1}`).appendChild(img);
+                });
+                container.appendChild(div);
+            });
+        }
+
+        function saveAdmin() {
+            days.forEach((day, i) => {
+                localStorage.setItem(`day${i+1}_text`, document.getElementById(`text${i+1}`).value);
+                const files = document.getElementById(`file${i+1}`).files;
+                if (files.length > 0) {
+                    const photos = [];
+                    Array.from(files).forEach(file => {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            photos.push(reader.result);
+                            localStorage.setItem(`day${i+1}_photos`, JSON.stringify(photos));
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                }
+            });
+            alert('Saved!');
+        }
+
+        function removePhoto(day, index) {
+            const photos = JSON.parse(localStorage.getItem(`day${day}_photos`) || '[]');
+            photos.splice(index, 1);
+            localStorage.setItem(`day${day}_photos`, JSON.stringify(photos));
+            loadAdmin();
+        }
+
+        function backToMain() {
+            document.querySelector('.admin').style.display = 'none';
+            document.querySelector('.main').style.display = 'flex';
+            checkUnlocks();
+        }
+    </script>
+</body>
+</html>
